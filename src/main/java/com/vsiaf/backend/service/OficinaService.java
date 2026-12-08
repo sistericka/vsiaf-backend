@@ -2,11 +2,12 @@ package com.vsiaf.backend.service;
 
 import com.vsiaf.backend.entity.Oficina;
 import com.vsiaf.backend.repository.OficinaRepository;
+
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -18,81 +19,81 @@ public class OficinaService {
         this.repository = repository;
     }
 
-    // Listar oficinas
+    // LISTAR TODAS LAS OFICINAS
+
     public List<Oficina> listar() {
         return repository.findAll();
     }
 
-    // Buscar oficina por codigo
-    public Oficina obtener(Integer codigo) {
-        return repository.findById(codigo)
-                .orElseThrow(() -> new ResponseStatusException(
+    // CONSULTAR OFICINA POR CODIGO
+
+    public Oficina obtener(Integer codOfic) {
+
+        return repository.findById(codOfic)
+                .orElseThrow(() ->
+                    new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Oficina no encontrada"));
+                        "Oficina no encontrada: " + codOfic
+                    )
+                );
     }
 
-    // Registrar nueva oficina
+    // REGISTRAR NUEVA OFICINA
+
+    @Transactional
     public Oficina registrar(Oficina oficina) {
 
-        if (oficina.getCodOfic() == null) {
+        if (oficina.getNomOfic() == null ||
+            oficina.getNomOfic().isBlank()) {
+
             throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "El codigo de oficina es obligatorio");
+                HttpStatus.BAD_REQUEST,
+                "El nombre de la oficina es obligatorio"
+            );
         }
 
-        if (repository.existsById(oficina.getCodOfic())) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "El codigo de oficina ya existe");
-        }
+        if (oficina.getCodOfic() != null &&
+            repository.existsById(oficina.getCodOfic())) {
 
-        if (oficina.getNomOfic() == null
-                || oficina.getNomOfic().isBlank()
-                || oficina.getNomOfic().length() > 65) {
             throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Nombre de oficina invalido");
+                HttpStatus.CONFLICT,
+                "El codigo de oficina ya existe"
+            );
         }
-
-        oficina.setFeult(LocalDate.now());
-        oficina.setApiEstado(1);
 
         return repository.save(oficina);
     }
 
-    // Modificar oficina
-    public Oficina modificar(Integer codigo, Oficina datos) {
+    // MODIFICAR OFICINA
 
-        Oficina oficina = obtener(codigo);
+    @Transactional
+    public Oficina modificar(
+            Integer codOfic,
+            Oficina datos) {
 
-        if (datos.getNomOfic() == null
-                || datos.getNomOfic().isBlank()
-                || datos.getNomOfic().length() > 65) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Nombre de oficina invalido");
-        }
+        Oficina oficina = obtener(codOfic);
 
+        oficina.setEntidad(datos.getEntidad());
+        oficina.setUnidad(datos.getUnidad());
         oficina.setNomOfic(datos.getNomOfic());
         oficina.setObserv(datos.getObserv());
-        oficina.setFeult(LocalDate.now());
+        oficina.setFeult(datos.getFeult());
+        oficina.setUsuar(datos.getUsuar());
+        oficina.setApiEstado(datos.getApiEstado());
 
         return repository.save(oficina);
     }
 
-    // Activar o inactivar oficina
-    public Oficina cambiarEstado(Integer codigo, Integer estado) {
+    // ACTIVAR O INACTIVAR OFICINA
 
-        if (estado == null || (estado != 0 && estado != 1)) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "El estado debe ser 0 o 1");
-        }
+    @Transactional
+    public Oficina cambiarEstado(
+            Integer codOfic,
+            Integer estado) {
 
-        Oficina oficina = obtener(codigo);
+        Oficina oficina = obtener(codOfic);
 
         oficina.setApiEstado(estado);
-        oficina.setFeult(LocalDate.now());
 
         return repository.save(oficina);
     }
