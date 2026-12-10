@@ -11,16 +11,18 @@ public class CorsConfig implements WebMvcConfigurer {
     public void addCorsMappings(CorsRegistry registry) {
 
         registry.addMapping("/api/**")
-                .allowedOrigins("http://localhost:4200")
-                .allowedMethods(
-                        "GET",
-                        "POST",
-                        "PUT",
-                        "PATCH",
-                        "DELETE",
-                        "OPTIONS"
+                .allowedOrigins(
+                    "http://localhost:4200",
+                    "https://vsiaf-frontend-alejoericka.onrender.com"
                 )
-                .allowedHeaders("*")
-                .maxAge(3600);
+                .allowedMethods(
+                    "GET",
+                    "POST",
+                    "PUT",
+                    "DELETE",
+                    "PATCH",
+                    "OPTIONS"
+                )
+                .allowedHeaders("*");
     }
 }
